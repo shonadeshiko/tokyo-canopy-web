@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>東京都の樹冠のつながり（試算）</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js" integrity="sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93" crossorigin="anonymous"></script>
+<style>
+  :root { --ink:#1f2933; --muted:#52606d; --line:#d5dbe1; }
+  html, body { margin:0; height:100%; font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif; color:var(--ink); }
+  #map { position:absolute; inset:0; }
+  #panel { position:absolute; top:12px; left:12px; width:320px; max-height:calc(100% - 48px); overflow:auto; background:#fff; box-sizing:border-box;
+           border:1px solid var(--line); border-radius:8px; padding:14px; font-size:13px; line-height:1.55; box-shadow:0 1px 6px rgba(0,0,0,.15); }
+  h1 { font-size:16px; margin:0 0 4px; }
+  p { margin:0 0 8px; } .hint { color:var(--muted); font-size:12px; }
+  .grp { font-weight:600; margin:10px 0 3px; }
+  label { display:block; margin:3px 0; cursor:pointer; }
+  .leg div { display:flex; align-items:center; gap:8px; }
+  .leg i { width:20px; height:12px; flex:none; }
+  select { font:inherit; padding:3px; width:100%; box-sizing:border-box; }
+  table { width:100%; border-collapse:collapse; margin-top:6px; font-size:12px; }
+  td { padding:2px 4px; border-bottom:1px solid var(--line); } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  details { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; } summary { cursor:pointer; font-weight:600; }
+  ul { margin:6px 0 0; padding-left:17px; }
+  .maplibregl-popup-content { font-size:12.5px; line-height:1.6; }
+  @media (max-width:600px){ #panel{ left:8px; right:8px; width:auto; top:auto; bottom:40px; max-height:42%; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <h1>東京都の樹冠のつながり（試算）</h1>
+  <p>木のまとまり（樹冠パッチ）ごとに、そこから<b>届く樹冠の面積</b>を色にしました。シジュウカラが 400m くらい飛び移ると考えた試算です。</p>
+  <div class="grp">届く樹冠の面積（ha）</div>
+  <div class="leg" id="leg"></div>
+  <div class="grp">数え方</div>
+  <label><input type="radio" name="m" value="reach" checked> そのまま数える</label>
+  <label><input type="radio" name="m" value="reach_cap"> 1つの樹林を 1,000ha までとして数える</label>
+  <p class="hint">多摩では、奥多摩につながる約 13 万 ha の樹林が値を大きくします。下の数え方はその影響を抑えます。23区ではどちらもほぼ同じです。</p>
+  <div class="grp">市区町村</div>
+  <select id="muni"><option value="">東京都本土（選ぶと拡大）</option></select>
+  <div id="stat"></div>
+  <div class="grp">背景</div>
+  <select id="base"><option value="pale">淡色地図</option><option value="photo">航空写真</option></select>
+  <p class="hint" style="margin-top:6px">拡大（ズーム12以上）してパッチをクリックすると、面積と値が出ます。</p>
+  <details><summary>読むときの注意</summary><ul>
+    <li>研究途中の試算です。鳥の実際の移動や生息を示すものではありません。</li>
+    <li>届く樹冠の面積は、自分のパッチと、400m 以内の飛び移りをくり返して行けるパッチの面積を、遠いほど小さく数えて（exp(−距離/400m)）足したものです。</li>
+    <li>樹冠は、高さ 3m 以上の木が半分以上を占める 10m のマス。パッチは 0.1ha 以上だけなので、街路樹や庭木の多くは入りません。</li>
+    <li>樹冠は衛星画像から推定したもので、小さな木や密集市街地では見落としがあります。</li>
+    <li>引いた縮尺では、小さなパッチも見えるように実際より大きく描いています。広さは拡大して見てください。</li>
+    <li>都の外側 10km までを計算に入れ、地図は都の外 3km まで出しています。島しょ部は入れていません。</li>
+    <li>3,000ha 以上の値は、計算に入れた範囲の広さで変わるため、大きさを比べないでください。</li>
+  </ul></details>
+  <details><summary>データと出典</summary><ul>
+    <li>樹高: Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>（加工して使用）</li>
+    <li>水面: JAXA 高解像度土地利用土地被覆図 2020</li>
+    <li>欠損の判定: Contains modified Copernicus Sentinel data 2020</li>
+    <li>建物: Overture Maps（© OpenStreetMap contributors、ODbL を含む）</li>
+    <li>市区町村: 国土数値情報 行政区域データ 2025 年（国土交通省）を加工</li>
+    <li>背景: 国土地理院。解析の座標系は EPSG:6677</li>
+  </ul></details>
+</div>
+<script>
+maplibregl.addProtocol("pmtiles", new pmtiles.Protocol().tile);
+const COL = ["#c2571a","#e39a3b","#e6cf5a","#a8cf6a","#56ab5e","#1f7a4d","#0b3d2e"], LAB = ["10 未満（孤立）","10〜30","30〜100","100〜300","300〜1,000","1,000〜3,000","3,000 以上"];
+document.getElementById("leg").innerHTML = COL.map((c, i) => `<div><i style="background:${c}"></i>${LAB[i]}</div>`).join("");
+const fmt = v => v >= 3000 ? "3,000 以上" : v.toLocaleString("ja-JP", { maximumFractionDigits:1 });
+const pad = () => innerWidth > 600 ? { top:20, bottom:20, left:345, right:20 } : { top:20, bottom:innerHeight * .45, left:10, right:10 };
+const DATA = new URL("data/", location.href).href, HOME = [138.94, 35.5, 139.93, 35.9];
+const GSI = (k, e) => ({ type:"raster", tiles:[`https://cyberjapandata.gsi.go.jp/xyz/${k}/{z}/{x}/{y}.${e}`], tileSize:256, maxzoom:18,
+  attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a> | 樹高: Meta/WRI CHMv2 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>) を加工' });
+const none = { visibility:"none" };
+const ras = f => ({ type:"raster", url:`pmtiles://${DATA}${f}.pmtiles`, tileSize:512 });
+const rp = { "raster-resampling":"nearest", "raster-fade-duration":0 };
+const map = new maplibregl.Map({ container:"map", bounds:HOME, fitBoundsOptions:{ padding:pad() }, hash:true, maxZoom:17, style:{ version:8,
+  sources:{ pale:GSI("pale","png"), photo:GSI("seamlessphoto","jpg"), reach:ras("reach"), reach_cap:ras("reach_cap"),
+    patches:{ type:"vector", url:`pmtiles://${DATA}patches.pmtiles` }, muni:{ type:"geojson", data:"data/muni.geojson" } },
+  layers:[ { id:"pale", type:"raster", source:"pale", paint:{ "raster-saturation":-0.8 } }, { id:"photo", type:"raster", source:"photo", layout:none },
+    { id:"reach", type:"raster", source:"reach", paint:rp }, { id:"reach_cap", type:"raster", source:"reach_cap", layout:none, paint:rp },
+    { id:"hit", type:"fill", source:"patches", "source-layer":"patches", minzoom:12, paint:{ "fill-opacity":0 } },
+    { id:"muni", type:"line", source:"muni", paint:{ "line-color":"#333", "line-width":["interpolate",["linear"],["zoom"],9,0.6,13,1.6] } },
+    { id:"muni-sel", type:"line", source:"muni", filter:["==",["get","code"],""], paint:{ "line-color":"#111", "line-width":3 } } ] } });
+map.addControl(new maplibregl.NavigationControl(), "top-right");
+map.addControl(new maplibregl.ScaleControl({ unit:"metric" }), "bottom-right");
+
+const mode = () => document.querySelector('input[name="m"]:checked').value;
+let MU = [];
+const sel = document.getElementById("muni");
+function stat() {
+  const m = MU.find(f => f.properties.code === sel.value)?.properties;
+  document.getElementById("stat").innerHTML = m ? `<table><tr><td>樹冠率</td><td>${m.canopy_pct}%</td></tr><tr><td>届く樹冠の面積（樹冠の中央値）</td><td>${fmt(mode() === "reach" ? m.reach_med : m.reach_cap_med)} ha</td></tr></table>` : "";
+}
+for (const r of document.querySelectorAll('input[name="m"]')) r.onchange = () => { for (const l of ["reach","reach_cap"]) map.setLayoutProperty(l, "visibility", l === mode() ? "visible" : "none"); stat(); };
+fetch("data/muni.geojson").then(r => r.json()).then(j => {
+  MU = j.features.filter(f => f.properties.code !== "13000");
+  for (const f of MU) sel.add(new Option(f.properties.name, f.properties.code));
+});
+sel.onchange = () => {
+  map.setFilter("muni-sel", ["==", ["get","code"], sel.value]); stat();
+  const f = MU.find(f => f.properties.code === sel.value);
+  if (!f) return map.fitBounds(HOME, { padding:pad() });
+  const b = new maplibregl.LngLatBounds(); JSON.stringify(f.geometry.coordinates, (k, v) => { if (Array.isArray(v) && typeof v[0] === "number") { b.extend(v); return 0; } return v; });
+  map.fitBounds(b, { padding:pad(), duration:1200 });
+};
+map.on("click", "hit", e => {
+  const p = e.features[0].properties;
+  new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>樹冠パッチ</b><br>面積 ${p.area_ha.toLocaleString("ja-JP")} ha<br>届く樹冠 ${fmt(p.reach_ha)} ha<br>1,000ha までで数えると ${fmt(p.reach_cap)} ha`).addTo(map);
+});
+map.on("mouseenter", "hit", () => map.getCanvas().style.cursor = "pointer");
+map.on("mouseleave", "hit", () => map.getCanvas().style.cursor = "");
+document.getElementById("base").onchange = e => { for (const l of ["pale","photo"]) map.setLayoutProperty(l, "visibility", l === e.target.value ? "visible" : "none"); };
+</script>
+</body>
+</html>
