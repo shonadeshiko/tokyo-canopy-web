@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>東京都の樹冠のつながり（試算）</title>
+<title>東京都の緑のネットワーク（試算）</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js" integrity="sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93" crossorigin="anonymous"></script>
@@ -25,75 +25,115 @@
   details { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; } summary { cursor:pointer; font-weight:600; }
   ul { margin:6px 0 0; padding-left:17px; }
   .maplibregl-popup-content { font-size:12.5px; line-height:1.6; }
+  .leg { columns:1; } .leg div { break-inside:avoid; } #top a { color:#0b57a4; cursor:pointer; text-decoration:underline; }
+  .sub { margin-left:20px; } [hidden] { display:none !important; }
   @media (max-width:600px){ #panel{ left:8px; right:8px; width:auto; top:auto; bottom:40px; max-height:42%; } }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="panel">
-  <h1>東京都の樹冠のつながり（試算）</h1>
-  <p>木のまとまり（樹冠パッチ）ごとに、そこから<b>届く樹冠の面積</b>を色にしました。シジュウカラが 400m くらい飛び移ると考えた試算です。</p>
-  <div class="grp">届く樹冠の面積（ha）</div>
-  <div class="leg" id="leg"></div>
-  <div class="grp">数え方</div>
-  <label><input type="radio" name="m" value="reach_cap" autocomplete="off" checked> 1つの樹林を 1,000ha までとして数える</label>
-  <label><input type="radio" name="m" value="reach" autocomplete="off"> そのまま数える</label>
-  <p class="hint">そのまま数えると、多摩では奥多摩につながる約 13 万 ha の樹林が値を大きくします。はじめの表示はその影響を抑えた数え方です（1,000ha は仮の値）。23区ではどちらもほぼ同じです。</p>
+  <h1>東京都の緑のネットワーク（試算）</h1>
+  <p>生きものの<b>流れが通りやすい所</b>（面の色）と、樹林どうしのつながりに<b>効いている樹林</b>（赤いほど大きい）を重ねました。シジュウカラが約 400m 動くと考えた試算です。</p>
   <div class="grp">市区町村</div>
   <select id="muni"><option value="">東京都本土（選ぶと拡大）</option></select>
-  <div id="stat"></div>
+  <div id="stat"></div><div id="top"></div>
+  <div class="grp">効いている樹林（dIIC）</div>
+  <label><input type="checkbox" id="ck-diic" autocomplete="off" checked> 重ねる</label>
+  <div class="leg" id="leg-diic"></div>
+  <label><input type="checkbox" id="ck-conn" autocomplete="off"> 小さなつなぎ役の候補（1ha 未満、26 か所）</label>
+  <label><input type="checkbox" id="ck-links" autocomplete="off"> 400m 以内のつながりの線（拡大すると出ます）</label>
+  <div class="grp">面の色</div>
+  <label><input type="radio" name="m" value="flow" autocomplete="off" checked> 流れの量（Omniscape）</label>
+  <label><input type="radio" name="m" value="norm" autocomplete="off"> 流れの寄り集まり・さえぎり（Omniscape）</label>
+  <label><input type="radio" name="m" value="reach" autocomplete="off"> 届く樹冠の面積（別のデータ・参考）</label>
+  <label class="sub" id="cap-row" hidden><input type="checkbox" id="ck-cap" autocomplete="off" checked> 1つの樹林を 1,000ha までとして数える（仮の値）</label>
+  <label><input type="radio" name="m" value="" autocomplete="off"> なし</label>
+  <div class="leg" id="leg"></div>
+  <p class="hint" id="note" style="margin-top:4px"></p>
   <div class="grp">背景</div>
   <select id="base"><option value="pale">淡色地図</option><option value="photo">航空写真</option></select>
-  <p class="hint" style="margin-top:6px">拡大（ズーム12以上）してパッチをクリックすると、面積と値が出ます。</p>
+  <p class="hint" style="margin-top:6px">拡大（ズーム12以上）して樹林をクリックすると、順位と役割が出ます。</p>
   <details><summary>読むときの注意</summary><ul>
-    <li>研究途中の試算です。鳥の実際の移動や生息を示すものではありません。</li>
-    <li>届く樹冠の面積は、自分のパッチと、400m 以内の飛び移りをくり返して行けるパッチの面積を、遠いほど小さく数えて（exp(−距離/400m)）足したものです。</li>
-    <li>樹冠は、高さ 3m 以上の木が半分以上を占める 10m のマス。パッチは 0.1ha 以上だけなので、街路樹や庭木の多くは入りません。</li>
-    <li>樹冠は衛星画像から推定したもので、小さな木や密集市街地では見落としがあります。</li>
-    <li>引いた縮尺では、小さなパッチも見えるように実際より大きく描いています。広さは拡大して見てください。</li>
-    <li>都の外側 10km までを計算に入れ、地図は都の外 3km まで出しています。島しょ部は入れていません。</li>
-    <li>3,000ha 以上の値は、計算に入れた範囲の広さで変わるため、大きさを比べないでください。</li>
+    <li>研究途中の試算です。土地の使われ方から計算したもので、鳥の実際の移動や生息を確かめたものではありません。</li>
+    <li>dIIC は、その樹林がなくなるとネットワーク全体のつながりが何 % 下がるかです。値を持つのは 1ha 以上の樹林で、1ha 未満は通り道としてだけ数えました。</li>
+    <li>奥多摩・高尾などの山地とつながる樹林は、1つの巨大なかたまりになって平地の差を消すため、dIIC の計算から外しています（灰緑）。</li>
+    <li>dIIC の順位は距離を 250m に変えても全体としてはおおむね同じです（順位相関 0.90）が、上位でも大きく動く樹林があります。「踏み石」などの役割は距離で変わりやすいので、両方の距離で同じかを見てください。</li>
+    <li>400m と 250m は設定した値で、日本のシジュウカラの分散距離の実測ではありません。</li>
+    <li>流れの量は、樹林から出た流れが市街地などの「通りにくさ」の上をどう広がるかを計算したものです。まとまった樹林の中では大きくなります。平地では、樹林のあいだの色のつながり方を見てください。</li>
+    <li>流れの寄り集まりは、通りにくさが一様なときとの比です。流れがごく弱い所は塗っていません。1 マスごとではなく、続いている所を見てください。</li>
+    <li>流れと dIIC は JAXA の土地被覆 2024（樹林）、届く樹冠は衛星から推定した樹高（樹冠）と、もとのデータが違います。街路樹や庭木の多くはどちらにも入りません。</li>
+    <li>引いた縮尺では、小さな樹林も見えるように実際より大きく描いています。島しょ部は入れていません。</li>
+    <li>届く樹冠の面積は、400m 以内の飛び移りで行ける樹冠を、遠いほど小さく数えて足したものです。3,000ha 以上の値は大きさを比べないでください。</li>
   </ul></details>
   <details><summary>データと出典</summary><ul>
-    <li>樹高: Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>（加工して使用）</li>
-    <li>水面: JAXA 高解像度土地利用土地被覆図 2020</li>
-    <li>欠損の判定: Contains modified Copernicus Sentinel data 2020</li>
-    <li>建物: Overture Maps（© OpenStreetMap contributors、ODbL を含む）</li>
+    <li>流れ・dIIC の土地被覆: JAXA 高解像度土地利用土地被覆図 2024 を加工。流れは Omniscape.jl（30m、半径 390m）</li>
+    <li>届く樹冠の樹高: Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>（加工して使用）</li>
+    <li>届く樹冠の水面: JAXA 高解像度土地利用土地被覆図 2020。欠損の判定: Contains modified Copernicus Sentinel data 2020</li>
+    <li>届く樹冠の建物: Overture Maps（© OpenStreetMap contributors、ODbL を含む）</li>
     <li>市区町村: 国土数値情報 行政区域データ 2025 年（国土交通省）を加工</li>
-    <li>背景: 国土地理院。解析の座標系は EPSG:6677</li>
+    <li>背景: 国土地理院</li>
   </ul></details>
 </div>
 <script>
 maplibregl.addProtocol("pmtiles", new pmtiles.Protocol().tile);
-const COL = ["#c2571a","#e39a3b","#e6cf5a","#a8cf6a","#56ab5e","#1f7a4d","#0b3d2e"], LAB = ["10 未満（孤立）","10〜30","30〜100","100〜300","300〜1,000","1,000〜3,000","3,000 以上"];
-document.getElementById("leg").innerHTML = COL.map((c, i) => `<div><i style="background:${c}"></i>${LAB[i]}</div>`).join("");
+const LEG = {
+  flow:[["#e4dcef","0.01〜0.05（わずか）"],["#c3b1dd","0.05〜0.2"],["#9b7fc4","0.2〜1"],["#6f4fa3","1〜5"],["#46307a","5 以上（まとまった樹林の中）"]],
+  norm:[["#8fa3c7","さえぎられる（0.7 未満）"],["#e9e6dc","ふつう（0.7〜1.3）"],["#f0a04b","やや集まる（1.3〜1.7）"],["#c23b22","集まる（1.7 以上）"]],
+  reach:[["#c2571a","10ha 未満（孤立）"],["#e39a3b","10〜30"],["#e6cf5a","30〜100"],["#a8cf6a","100〜300"],["#56ab5e","300〜1,000"],["#1f7a4d","1,000〜3,000"],["#0b3d2e","3,000 以上"]], "":[],
+  diic:[["#8c1026","1% 以上"],["#d43d2a","0.3〜1%"],["#f37a2a","0.05〜0.3%"],["#fdb44b","0.01〜0.05%"],["#ffe08a","0.01% 未満"],["#b9b9b9","1ha 未満（通り道としてだけ数える）"],["#6f8f7a","山地とつながる樹林（計算の対象外）"]] };
+const NOTE = { flow:"色のない所は、流れがほとんど届かない所です。", norm:"通りにくさが一様なときを 1 とした比です。", reach:"もとは樹冠のデータです。dIIC の樹林とは範囲が少し違います。", "":"" };
+const legend = (id, k) => document.getElementById(id).innerHTML = LEG[k].map(([c, l]) => `<div><i style="background:${c}"></i>${l}</div>`).join("");
+const $ = id => document.getElementById(id);
 const fmt = v => v >= 3000 ? "3,000 以上" : v.toLocaleString("ja-JP", { maximumFractionDigits:1 });
 const pad = () => innerWidth > 600 ? { top:20, bottom:20, left:345, right:20 } : { top:20, bottom:innerHeight * .45, left:10, right:10 };
 const DATA = new URL("data/", location.href).href, HOME = [138.94, 35.5, 139.93, 35.9];
 const GSI = (k, e) => ({ type:"raster", tiles:[`https://cyberjapandata.gsi.go.jp/xyz/${k}/{z}/{x}/{y}.${e}`], tileSize:256, maxzoom:18,
-  attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a> | 樹高: Meta/WRI CHMv2 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>) を加工' });
+  attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a> | 土地被覆: JAXA | 樹高: Meta/WRI CHMv2 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>) を加工' });
 const none = { visibility:"none" };
 const ras = f => ({ type:"raster", url:`pmtiles://${DATA}${f}.pmtiles`, tileSize:512 });
 const rp = { "raster-resampling":"nearest", "raster-fade-duration":0 };
 const map = new maplibregl.Map({ container:"map", bounds:HOME, fitBoundsOptions:{ padding:pad() }, hash:true, maxZoom:17, style:{ version:8,
-  sources:{ pale:GSI("pale","png"), photo:GSI("seamlessphoto","jpg"), reach:ras("reach"), reach_cap:ras("reach_cap"),
+  sources:{ pale:GSI("pale","png"), photo:GSI("seamlessphoto","jpg"), flow:ras("flow"), norm:ras("norm"), diic:ras("diic"), reach:ras("reach"), reach_cap:ras("reach_cap"),
+    net:{ type:"vector", url:`pmtiles://${DATA}net.pmtiles` },
     patches:{ type:"vector", url:`pmtiles://${DATA}patches.pmtiles` }, muni:{ type:"geojson", data:"data/muni.geojson" } },
   layers:[ { id:"pale", type:"raster", source:"pale", paint:{ "raster-saturation":-0.8 } }, { id:"photo", type:"raster", source:"photo", layout:none },
-    { id:"reach", type:"raster", source:"reach", layout:none, paint:rp }, { id:"reach_cap", type:"raster", source:"reach_cap", paint:rp },
-    { id:"hit", type:"fill", source:"patches", "source-layer":"patches", minzoom:12, paint:{ "fill-opacity":0 } },
+    { id:"flow", type:"raster", source:"flow", paint:{ ...rp, "raster-opacity":0.85 } }, { id:"norm", type:"raster", source:"norm", layout:none, paint:{ ...rp, "raster-opacity":0.85 } },
+    { id:"reach", type:"raster", source:"reach", layout:none, paint:rp }, { id:"reach_cap", type:"raster", source:"reach_cap", layout:none, paint:rp },
+    { id:"links", type:"line", source:"net", "source-layer":"links", minzoom:11, layout:none, paint:{ "line-color":"#1b4f8a", "line-width":["interpolate",["linear"],["zoom"],11,0.4,14,1.4], "line-opacity":0.7 } },
+    { id:"diic", type:"raster", source:"diic", paint:rp },
+    { id:"hit-diic", type:"fill", source:"net", "source-layer":"diic", minzoom:12, paint:{ "fill-opacity":0 } },
+    { id:"hit", type:"fill", source:"patches", "source-layer":"patches", minzoom:12, layout:none, paint:{ "fill-opacity":0 } },
+    { id:"conn", type:"circle", source:"net", "source-layer":"conn", layout:none, paint:{ "circle-radius":6, "circle-color":"#00a6c8", "circle-stroke-color":"#fff", "circle-stroke-width":1.5 } },
     { id:"muni", type:"line", source:"muni", paint:{ "line-color":"#333", "line-width":["interpolate",["linear"],["zoom"],9,0.6,13,1.6] } },
     { id:"muni-sel", type:"line", source:"muni", filter:["==",["get","code"],""], paint:{ "line-color":"#111", "line-width":3 } } ] } });
 map.addControl(new maplibregl.NavigationControl(), "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit:"metric" }), "bottom-right");
 
 const mode = () => document.querySelector('input[name="m"]:checked').value;
-let MU = [];
-const sel = document.getElementById("muni");
+const layer = () => mode() === "reach" && $("ck-cap").checked ? "reach_cap" : mode();
+let MU = [], TOP = null;
+const sel = $("muni");
 function stat() {
   const m = MU.find(f => f.properties.code === sel.value)?.properties;
-  document.getElementById("stat").innerHTML = m ? `<table><tr><td>樹冠率</td><td>${m.canopy_pct}%</td></tr><tr><td>届く樹冠の面積（樹冠の中央値）</td><td>${fmt(mode() === "reach" ? m.reach_med : m.reach_cap_med)} ha</td></tr></table>` : "";
+  $("stat").innerHTML = m && mode() === "reach" ? `<table><tr><td>樹冠率</td><td>${m.canopy_pct}%</td></tr><tr><td>届く樹冠の面積（樹冠の中央値）</td><td>${fmt(layer() === "reach" ? m.reach_med : m.reach_cap_med)} ha</td></tr></table>` : "";
+  if (!m || !TOP) return $("top").innerHTML = "";
+  const t = TOP.top[m.name];
+  $("top").innerHTML = t ? `<table><tr><td>効いている樹林（平地 ${TOP.n} か所中）</td><td>250m では</td><td>面積</td></tr>` + t.map((r, i) => `<tr><td><a data-i="${i}">${r[0]} 位</a></td><td>${r[5] ?? "—"} 位</td><td>${r[1]} ha</td></tr>`).join("") + `</table><p class="hint" style="margin-top:4px">順位をクリックするとその樹林へ移ります。左は 400m で計算した順位で、250m の順位と大きく違う樹林は、距離の置き方しだいです。</p>`
+    : `<p class="hint" style="margin-top:6px">この市区町村には、計算の対象になる平地の 1ha 以上の樹林がありません。</p>`;
 }
-for (const r of document.querySelectorAll('input[name="m"]')) r.onchange = () => { for (const l of ["reach","reach_cap"]) map.setLayoutProperty(l, "visibility", l === mode() ? "visible" : "none"); stat(); };
+$("top").onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; const r = TOP.top[MU.find(f => f.properties.code === sel.value).properties.name][i]; const q = pad(); map.flyTo({ center:[r[3], r[4]], zoom:15, offset:[(q.left - q.right) / 2, (q.top - q.bottom) / 2] }); };  // padding を渡すと以後の fitBounds に残る
+function draw() {
+  const vis = (l, on) => map.setLayoutProperty(l, "visibility", on ? "visible" : "none");
+  for (const l of ["flow","norm","reach","reach_cap"]) vis(l, l === layer());
+  vis("diic", $("ck-diic").checked); vis("hit-diic", $("ck-diic").checked); vis("conn", $("ck-conn").checked); vis("links", $("ck-links").checked);
+  vis("hit", mode() === "reach"); $("cap-row").hidden = mode() !== "reach";
+  legend("leg", mode()); $("note").textContent = NOTE[mode()]; stat();
+}
+legend("leg-diic", "diic"); legend("leg", "flow"); $("note").textContent = NOTE.flow;
+for (const r of document.querySelectorAll('input[name="m"]')) r.onchange = () => { if (mode() === "reach") $("ck-diic").checked = false; draw(); };
+for (const k of ["ck-diic","ck-conn","ck-links","ck-cap"]) $(k).onchange = draw;
+fetch("data/top.json").then(r => r.json()).then(j => { TOP = j; stat(); });
 fetch("data/muni.geojson").then(r => r.json()).then(j => {
   MU = j.features.filter(f => f.properties.code !== "13000");
   for (const f of MU) sel.add(new Option(f.properties.name, f.properties.code));
@@ -105,12 +145,17 @@ sel.onchange = () => {
   const b = new maplibregl.LngLatBounds(); JSON.stringify(f.geometry.coordinates, (k, v) => { if (Array.isArray(v) && typeof v[0] === "number") { b.extend(v); return 0; } return v; });
   map.fitBounds(b, { padding:pad(), duration:1200 });
 };
-map.on("click", "hit", e => {
-  const p = e.features[0].properties;
-  new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>樹冠パッチ</b><br>面積 ${p.area_ha.toLocaleString("ja-JP")} ha<br>届く樹冠（1,000ha まで） ${fmt(p.reach_cap)} ha<br>そのまま数えると ${fmt(p.reach_ha)} ha`).addTo(map);
+const role = (d, k, m) => `${m}m では ${k ? `${k} 位（${d < 0.01 ? "0.01% 未満" : d.toFixed(2) + "%"}）` : "寄与なし"}`;
+map.on("click", e => {
+  const f = map.queryRenderedFeatures(e.point, { layers:["hit-diic","hit"] }), a = f.find(x => x.layer.id === "hit-diic")?.properties, b = f.find(x => x.layer.id === "hit")?.properties;
+  let h = "";
+  if (a) h += `<b>樹林</b>${a.muni ? "（" + a.muni + "）" : ""} ${a.area_ha.toLocaleString("ja-JP")} ha<br>` + (a.cls === 1 ? "山地とつながる樹林（dIIC の計算の対象外）"
+    : a.cls === 2 ? (a.conn ? "1ha 未満。小さなつなぎ役の候補（250m・400m のどちらでも効く）" : "1ha 未満（通り道としてだけ数える）")
+    : `平地での順位<br>${role(a.d4, a.rank4, 400)}・${a.role4}<br>${role(a.d2, a.rank2, 250)}・${a.role2 || "—"}`);
+  if (b) h += `${h ? "<hr>" : ""}<b>樹冠パッチ</b> ${b.area_ha.toLocaleString("ja-JP")} ha<br>届く樹冠（1,000ha まで） ${fmt(b.reach_cap)} ha<br>そのまま数えると ${fmt(b.reach_ha)} ha`;
+  if (h) new maplibregl.Popup().setLngLat(e.lngLat).setHTML(h).addTo(map);
 });
-map.on("mouseenter", "hit", () => map.getCanvas().style.cursor = "pointer");
-map.on("mouseleave", "hit", () => map.getCanvas().style.cursor = "");
+for (const l of ["hit","hit-diic"]) { map.on("mouseenter", l, () => map.getCanvas().style.cursor = "pointer"); map.on("mouseleave", l, () => map.getCanvas().style.cursor = ""); }
 document.getElementById("base").onchange = e => { for (const l of ["pale","photo"]) map.setLayoutProperty(l, "visibility", l === e.target.value ? "visible" : "none"); };
 </script>
 </body>
