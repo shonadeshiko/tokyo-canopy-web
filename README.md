@@ -4,8 +4,8 @@
 
 | ファイル | 中身 |
 |---|---|
-| `data/reach.pmtiles` | 届く樹冠の面積を7段に塗った画像タイル（z8〜13） |
-| `data/reach_cap.pmtiles` | 同じ。ただし1つの樹林を 1,000ha までとして数える |
+| `data/reach.pmtiles` | 届く樹冠の面積を7段に塗った画像タイル（z8〜13）。そのまま数えた値 |
+| `data/reach_cap.pmtiles` | 同じ。ただし1つの樹林を 1,000ha までとして数える（初期表示。1,000ha は仮の値） |
 | `data/patches.pmtiles` | クリック用のパッチ（z12） |
 | `data/muni.geojson` | 市区町村の境界・樹冠率・届く樹冠の面積の中央値 |
 

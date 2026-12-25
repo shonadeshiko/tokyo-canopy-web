@@ -36,9 +36,9 @@
   <div class="grp">届く樹冠の面積（ha）</div>
   <div class="leg" id="leg"></div>
   <div class="grp">数え方</div>
-  <label><input type="radio" name="m" value="reach" checked> そのまま数える</label>
-  <label><input type="radio" name="m" value="reach_cap"> 1つの樹林を 1,000ha までとして数える</label>
-  <p class="hint">多摩では、奥多摩につながる約 13 万 ha の樹林が値を大きくします。下の数え方はその影響を抑えます。23区ではどちらもほぼ同じです。</p>
+  <label><input type="radio" name="m" value="reach_cap" autocomplete="off" checked> 1つの樹林を 1,000ha までとして数える</label>
+  <label><input type="radio" name="m" value="reach" autocomplete="off"> そのまま数える</label>
+  <p class="hint">そのまま数えると、多摩では奥多摩につながる約 13 万 ha の樹林が値を大きくします。はじめの表示はその影響を抑えた数え方です（1,000ha は仮の値）。23区ではどちらもほぼ同じです。</p>
   <div class="grp">市区町村</div>
   <select id="muni"><option value="">東京都本土（選ぶと拡大）</option></select>
   <div id="stat"></div>
@@ -79,7 +79,7 @@ const map = new maplibregl.Map({ container:"map", bounds:HOME, fitBoundsOptions:
   sources:{ pale:GSI("pale","png"), photo:GSI("seamlessphoto","jpg"), reach:ras("reach"), reach_cap:ras("reach_cap"),
     patches:{ type:"vector", url:`pmtiles://${DATA}patches.pmtiles` }, muni:{ type:"geojson", data:"data/muni.geojson" } },
   layers:[ { id:"pale", type:"raster", source:"pale", paint:{ "raster-saturation":-0.8 } }, { id:"photo", type:"raster", source:"photo", layout:none },
-    { id:"reach", type:"raster", source:"reach", paint:rp }, { id:"reach_cap", type:"raster", source:"reach_cap", layout:none, paint:rp },
+    { id:"reach", type:"raster", source:"reach", layout:none, paint:rp }, { id:"reach_cap", type:"raster", source:"reach_cap", paint:rp },
     { id:"hit", type:"fill", source:"patches", "source-layer":"patches", minzoom:12, paint:{ "fill-opacity":0 } },
     { id:"muni", type:"line", source:"muni", paint:{ "line-color":"#333", "line-width":["interpolate",["linear"],["zoom"],9,0.6,13,1.6] } },
     { id:"muni-sel", type:"line", source:"muni", filter:["==",["get","code"],""], paint:{ "line-color":"#111", "line-width":3 } } ] } });
@@ -107,7 +107,7 @@ sel.onchange = () => {
 };
 map.on("click", "hit", e => {
   const p = e.features[0].properties;
-  new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>樹冠パッチ</b><br>面積 ${p.area_ha.toLocaleString("ja-JP")} ha<br>届く樹冠 ${fmt(p.reach_ha)} ha<br>1,000ha までで数えると ${fmt(p.reach_cap)} ha`).addTo(map);
+  new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>樹冠パッチ</b><br>面積 ${p.area_ha.toLocaleString("ja-JP")} ha<br>届く樹冠（1,000ha まで） ${fmt(p.reach_cap)} ha<br>そのまま数えると ${fmt(p.reach_ha)} ha`).addTo(map);
 });
 map.on("mouseenter", "hit", () => map.getCanvas().style.cursor = "pointer");
 map.on("mouseleave", "hit", () => map.getCanvas().style.cursor = "");
