@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>東京都の緑のネットワーク（試算）</title>
+<title>東京都と関東の緑のネットワーク（試算）</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js" integrity="sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93" crossorigin="anonymous"></script>
@@ -33,12 +33,12 @@
 <body>
 <div id="map"></div>
 <div id="panel">
-  <h1>東京都の緑のネットワーク（試算）</h1>
-  <p>生きものの<b>流れが通りやすい所</b>（面の色）と、樹林どうしのつながりに<b>効いている樹林</b>（赤いほど大きい）を重ねました。シジュウカラが約 400m 動くと考えた試算です。</p>
-  <div class="grp">市区町村</div>
-  <select id="muni"><option value="">東京都本土（選ぶと拡大）</option></select>
+  <h1>東京都と関東の緑のネットワーク（試算）</h1>
+  <p>生きものの<b>流れが通りやすい所</b>（面の色）と、樹林どうしのつながりに<b>効いている樹林</b>（赤いほど大きい）を重ねました。シジュウカラが約 400m 動くと考えた試算です。流れは<b>関東の1都6県</b>、効いている樹林は<b>東京都本土だけ</b>です。</p>
+  <div class="grp">見る範囲</div>
+  <select id="muni" autocomplete="off"><option value="">東京都本土</option><option value="kanto">関東全体（1都6県）</option><optgroup label="県（流れだけ）" id="og-pref"></optgroup><optgroup label="東京都の市区町村" id="og-muni"></optgroup></select>
   <div id="stat"></div><div id="top"></div>
-  <div class="grp">効いている樹林（dIIC）</div>
+  <div class="grp">効いている樹林（dIIC、東京都だけ）</div>
   <label><input type="checkbox" id="ck-diic" autocomplete="off" checked> 重ねる</label>
   <div class="leg" id="leg-diic"></div>
   <label><input type="checkbox" id="ck-conn" autocomplete="off"> 小さなつなぎ役の候補（1ha 未満、26 か所）</label>
@@ -46,14 +46,14 @@
   <div class="grp">面の色</div>
   <label><input type="radio" name="m" value="flow" autocomplete="off" checked> 流れの量（Omniscape）</label>
   <label><input type="radio" name="m" value="norm" autocomplete="off"> 流れの寄り集まり・さえぎり（Omniscape）</label>
-  <label><input type="radio" name="m" value="reach" autocomplete="off"> 届く樹冠の面積（別のデータ・参考）</label>
+  <label><input type="radio" name="m" value="reach" autocomplete="off"> 届く樹冠の面積（東京都だけ・別のデータ・参考）</label>
   <label class="sub" id="cap-row" hidden><input type="checkbox" id="ck-cap" autocomplete="off" checked> 1つの樹林を 1,000ha までとして数える（仮の値）</label>
   <label><input type="radio" name="m" value="" autocomplete="off"> なし</label>
   <div class="leg" id="leg"></div>
   <p class="hint" id="note" style="margin-top:4px"></p>
   <div class="grp">背景</div>
   <select id="base"><option value="pale">淡色地図</option><option value="photo">航空写真</option></select>
-  <p class="hint" style="margin-top:6px">拡大（ズーム12以上）して樹林をクリックすると、順位と役割が出ます。</p>
+  <p class="hint" style="margin-top:6px">東京都では、拡大（ズーム12以上）して樹林をクリックすると、順位と役割が出ます。</p>
   <details><summary>読むときの注意</summary><ul>
     <li>研究途中の試算です。土地の使われ方から計算したもので、鳥の実際の移動や生息を確かめたものではありません。</li>
     <li>dIIC は、その樹林がなくなるとネットワーク全体のつながりが何 % 下がるかです。値を持つのは 1ha 以上の樹林で、1ha 未満は通り道としてだけ数えました。</li>
@@ -61,9 +61,10 @@
     <li>dIIC の順位は距離を 250m に変えても全体としてはおおむね同じです（順位相関 0.90）が、上位でも大きく動く樹林があります。「踏み石」などの役割は距離で変わりやすいので、両方の距離で同じかを見てください。</li>
     <li>400m と 250m は設定した値で、日本のシジュウカラの分散距離の実測ではありません。</li>
     <li>流れの量は、樹林から出た流れが市街地などの「通りにくさ」の上をどう広がるかを計算したものです。まとまった樹林の中では大きくなります。平地では、樹林のあいだの色のつながり方を見てください。</li>
+    <li>流れは 30m のマスで全国を一度に計算した結果の切り出しなので、都県境で途切れていません。dIIC は、山地とつながる樹林の扱いを決めていないため、関東ではまだ出していません。</li>
     <li>流れの寄り集まりは、通りにくさが一様なときとの比です。流れがごく弱い所は塗っていません。1 マスごとではなく、続いている所を見てください。</li>
     <li>流れと dIIC は JAXA の土地被覆 2024（樹林）、届く樹冠は衛星から推定した樹高（樹冠）と、もとのデータが違います。街路樹や庭木の多くはどちらにも入りません。</li>
-    <li>引いた縮尺では、小さな樹林も見えるように実際より大きく描いています。島しょ部は入れていません。</li>
+    <li>引いた縮尺では、dIIC の小さな樹林は見えるように実際より大きく描いています。反対に、面の色は周りで一番多い段にまとめるので、細い流れは拡大しないと見えません。東京都の島しょ部は入れていません。</li>
     <li>届く樹冠の面積は、400m 以内の飛び移りで行ける樹冠を、遠いほど小さく数えて足したものです。3,000ha 以上の値は大きさを比べないでください。</li>
   </ul></details>
   <details><summary>データと出典</summary><ul>
@@ -71,7 +72,7 @@
     <li>届く樹冠の樹高: Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>（加工して使用）</li>
     <li>届く樹冠の水面: JAXA 高解像度土地利用土地被覆図 2020。欠損の判定: Contains modified Copernicus Sentinel data 2020</li>
     <li>届く樹冠の建物: Overture Maps（© OpenStreetMap contributors、ODbL を含む）</li>
-    <li>市区町村: 国土数値情報 行政区域データ 2025 年（国土交通省）を加工</li>
+    <li>市区町村・都県界: 国土数値情報 行政区域データ 2025 年（国土交通省）を加工</li>
     <li>背景: 国土地理院</li>
   </ul></details>
 </div>
@@ -87,16 +88,16 @@ const legend = (id, k) => document.getElementById(id).innerHTML = LEG[k].map(([c
 const $ = id => document.getElementById(id);
 const fmt = v => v >= 3000 ? "3,000 以上" : v.toLocaleString("ja-JP", { maximumFractionDigits:1 });
 const pad = () => innerWidth > 600 ? { top:20, bottom:20, left:345, right:20 } : { top:20, bottom:innerHeight * .45, left:10, right:10 };
-const DATA = new URL("data/", location.href).href, HOME = [138.94, 35.5, 139.93, 35.9];
+const DATA = new URL("data/", location.href).href, HOME = [138.94, 35.5, 139.93, 35.9], KANTO = [138.39, 34.89, 140.89, 37.16];
 const GSI = (k, e) => ({ type:"raster", tiles:[`https://cyberjapandata.gsi.go.jp/xyz/${k}/{z}/{x}/{y}.${e}`], tileSize:256, maxzoom:18,
   attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a> | 土地被覆: JAXA | 樹高: Meta/WRI CHMv2 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>) を加工' });
 const none = { visibility:"none" };
 const ras = f => ({ type:"raster", url:`pmtiles://${DATA}${f}.pmtiles`, tileSize:512 });
 const rp = { "raster-resampling":"nearest", "raster-fade-duration":0 };
 const map = new maplibregl.Map({ container:"map", bounds:HOME, fitBoundsOptions:{ padding:pad() }, hash:true, maxZoom:17, style:{ version:8,
-  sources:{ pale:GSI("pale","png"), photo:GSI("seamlessphoto","jpg"), flow:ras("flow"), norm:ras("norm"), diic:ras("diic"), reach:ras("reach"), reach_cap:ras("reach_cap"),
+  sources:{ pale:GSI("pale","png"), photo:GSI("seamlessphoto","jpg"), flow:ras("flow_kanto"), norm:ras("norm_kanto"), diic:ras("diic"), reach:ras("reach"), reach_cap:ras("reach_cap"),
     net:{ type:"vector", url:`pmtiles://${DATA}net.pmtiles` },
-    patches:{ type:"vector", url:`pmtiles://${DATA}patches.pmtiles` }, muni:{ type:"geojson", data:"data/muni.geojson" } },
+    patches:{ type:"vector", url:`pmtiles://${DATA}patches.pmtiles` }, muni:{ type:"geojson", data:"data/muni.geojson" }, pref:{ type:"geojson", data:"data/pref.geojson" } },
   layers:[ { id:"pale", type:"raster", source:"pale", paint:{ "raster-saturation":-0.8 } }, { id:"photo", type:"raster", source:"photo", layout:none },
     { id:"flow", type:"raster", source:"flow", paint:{ ...rp, "raster-opacity":0.85 } }, { id:"norm", type:"raster", source:"norm", layout:none, paint:{ ...rp, "raster-opacity":0.85 } },
     { id:"reach", type:"raster", source:"reach", layout:none, paint:rp }, { id:"reach_cap", type:"raster", source:"reach_cap", layout:none, paint:rp },
@@ -105,18 +106,20 @@ const map = new maplibregl.Map({ container:"map", bounds:HOME, fitBoundsOptions:
     { id:"hit-diic", type:"fill", source:"net", "source-layer":"diic", minzoom:12, paint:{ "fill-opacity":0 } },
     { id:"hit", type:"fill", source:"patches", "source-layer":"patches", minzoom:12, layout:none, paint:{ "fill-opacity":0 } },
     { id:"conn", type:"circle", source:"net", "source-layer":"conn", layout:none, paint:{ "circle-radius":6, "circle-color":"#00a6c8", "circle-stroke-color":"#fff", "circle-stroke-width":1.5 } },
-    { id:"muni", type:"line", source:"muni", paint:{ "line-color":"#333", "line-width":["interpolate",["linear"],["zoom"],9,0.6,13,1.6] } },
+    { id:"muni", type:"line", source:"muni", minzoom:8.5, paint:{ "line-color":"#333", "line-width":["interpolate",["linear"],["zoom"],9,0.6,13,1.6] } },
+    { id:"pref", type:"line", source:"pref", paint:{ "line-color":"#222", "line-width":["interpolate",["linear"],["zoom"],7,0.9,13,2.2] } },
     { id:"muni-sel", type:"line", source:"muni", filter:["==",["get","code"],""], paint:{ "line-color":"#111", "line-width":3 } } ] } });
 map.addControl(new maplibregl.NavigationControl(), "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit:"metric" }), "bottom-right");
 
 const mode = () => document.querySelector('input[name="m"]:checked').value;
 const layer = () => mode() === "reach" && $("ck-cap").checked ? "reach_cap" : mode();
-let MU = [], TOP = null;
+let MU = [], PF = {}, TOP = null, wasWide = false;
 const sel = $("muni");
 function stat() {
   const m = MU.find(f => f.properties.code === sel.value)?.properties;
   $("stat").innerHTML = m && mode() === "reach" ? `<table><tr><td>樹冠率</td><td>${m.canopy_pct}%</td></tr><tr><td>届く樹冠の面積（樹冠の中央値）</td><td>${fmt(layer() === "reach" ? m.reach_med : m.reach_cap_med)} ha</td></tr></table>` : "";
+  if (sel.value === "kanto" || PF[sel.value]) return $("top").innerHTML = `<p class="hint" style="margin-top:6px">この範囲は流れ（Omniscape）だけです。効いている樹林と届く樹冠は東京都だけにあるので、外しました。</p>`;
   if (!m || !TOP) return $("top").innerHTML = "";
   const t = TOP.top[m.name];
   $("top").innerHTML = t ? `<table><tr><td>効いている樹林（平地 ${TOP.n} か所中）</td><td>250m では</td><td>面積</td></tr>` + t.map((r, i) => `<tr><td><a data-i="${i}">${r[0]} 位</a></td><td>${r[5] ?? "—"} 位</td><td>${r[1]} ha</td></tr>`).join("") + `</table><p class="hint" style="margin-top:4px">順位をクリックするとその樹林へ移ります。左は 400m で計算した順位で、250m の順位と大きく違う樹林は、距離の置き方しだいです。</p>`
@@ -136,12 +139,17 @@ for (const k of ["ck-diic","ck-conn","ck-links","ck-cap"]) $(k).onchange = draw;
 fetch("data/top.json").then(r => r.json()).then(j => { TOP = j; stat(); });
 fetch("data/muni.geojson").then(r => r.json()).then(j => {
   MU = j.features.filter(f => f.properties.code !== "13000");
-  for (const f of MU) sel.add(new Option(f.properties.name, f.properties.code));
+  for (const f of MU) $("og-muni").append(new Option(f.properties.name, f.properties.code));
+});
+fetch("data/pref.geojson").then(r => r.json()).then(j => {
+  for (const { properties:p } of j.features) if (p.name !== "東京都") { PF[p.name] = p.bbox; $("og-pref").append(new Option(p.name, p.name)); }
 });
 sel.onchange = () => {
+  const wide = sel.value === "kanto" || sel.value in PF;  // 広い範囲では、東京だけ dIIC がかぶって色が違って見えるので外す
+  if (wide !== wasWide) { wasWide = wide; $("ck-diic").checked = !wide && mode() !== "reach"; if (wide && mode() === "reach") document.querySelector('input[value="flow"]').checked = true; draw(); }
   map.setFilter("muni-sel", ["==", ["get","code"], sel.value]); stat();
   const f = MU.find(f => f.properties.code === sel.value);
-  if (!f) return map.fitBounds(HOME, { padding:pad() });
+  if (!f) return map.fitBounds(sel.value === "kanto" ? KANTO : PF[sel.value] || HOME, { padding:pad() });
   const b = new maplibregl.LngLatBounds(); JSON.stringify(f.geometry.coordinates, (k, v) => { if (Array.isArray(v) && typeof v[0] === "number") { b.extend(v); return 0; } return v; });
   map.fitBounds(b, { padding:pad(), duration:1200 });
 };
